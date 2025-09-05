@@ -13,7 +13,7 @@ export const SubtaskCheckbox = ({
     <div
       className={cn(
         "p-3 w-full rounded-lg transition-all duration-200 ease-in-out font-plus-jakarta-sans",
-        "bg-surface-subtask-check",
+        "bg-surface-subtask-bg",
         "hover:bg-main-purple/25",
         "border border-lines-light/50",
         "hover:border-lines-light",
