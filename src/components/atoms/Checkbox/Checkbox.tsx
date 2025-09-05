@@ -1,4 +1,4 @@
-interface CheckboxProps {
+export interface CheckboxProps {
   label?: string;
   id?: string; // Agregar esta prop
 }
