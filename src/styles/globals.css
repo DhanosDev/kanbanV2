@@ -1,0 +1,55 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("/fonts/PlusJakartaSans.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 700;
+  font-display: swap;
+}
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  /* Grayscale */
+  --color-black: #000112;
+  --color-very-dark-grey: #20212c;
+  --color-dark-grey: #2b2c37;
+  --color-lines-dark: #3e3f4e;
+  --color-medium-grey: #828fa3;
+  --color-lines-light: #e4ebfa;
+  --color-light-grey: #f4f7fd;
+  --color-white: #ffffff;
+
+  /* Font */
+  --font-plus-jakarta-sans: "Plus Jakarta Sans", sans-serif;
+
+  /* Brand colors */
+  --color-main-purple: #635fc7;
+  --color-main-purple-hover: #a8a4ff;
+  --color-red: #d73737;
+  --color-red-hover: #ff9898;
+
+  /* Semantic colors - usando los tokens */
+  --color-text-primary: var(--color-black);
+  --color-text-secondary: var(--color-medium-grey);
+  --color-surface-input: var(--color-white); /* ← Nueva consolidada */
+  --color-surface-dropdown: var(--color-white); /* ← Nueva para select */
+  --color-surface-hover: var(--color-lines-light);
+  --color-surface-button-secondary: color-mix(
+    in srgb,
+    var(--color-main-purple) 10%,
+    transparent
+  );
+}
+
+@layer theme {
+  .dark {
+    --color-text-primary: var(--color-white);
+    --color-text-secondary: var(--color-white);
+    --color-surface-input: var(--color-dark-grey); /* ← Nueva consolidada */
+    --color-surface-dropdown: var(--color-very-dark-grey);
+    --color-surface-hover: var(--color-lines-dark);
+    --color-surface-button-secondary: var(--color-white);
+  }
+}
