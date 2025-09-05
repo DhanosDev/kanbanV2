@@ -42,6 +42,7 @@
     transparent
   );
   --color-surface-subtask-check: var(--color-light-grey);
+  --color-surface: var(--color-white);
 }
 
 @layer theme {
@@ -53,5 +54,6 @@
     --color-surface-hover: var(--color-lines-dark);
     --color-surface-button-secondary: var(--color-white);
     --color-surface-subtask-check: var(--color-very-dark-grey);
+    --color-surface: var(--color-dark-grey);
   }
 }

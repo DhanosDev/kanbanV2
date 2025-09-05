@@ -3,6 +3,8 @@ import { createPortal } from "react-dom";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/utils/cn";
 
+type DropdownVariant = 'default' | 'error';
+
 const dropdownVariants = cva(
   "font-plus-jakarta-sans text-text-primary text-[13px] leading-[23px] w-full px-4 py-2 border border-medium-grey/25 rounded-lg bg-surface-input outline-none cursor-pointer",
   {
@@ -11,7 +13,7 @@ const dropdownVariants = cva(
         default:
           " focus:border-main-purple focus:ring-1 focus:ring-main-purple/20",
         error: "border-red focus:border-red focus:ring-red",
-      },
+      } as Record<DropdownVariant, string>,
     },
     defaultVariants: {
       variant: "default",
@@ -24,7 +26,7 @@ interface DropdownOption {
   label: string;
 }
 
-interface DropdownProps extends VariantProps<typeof dropdownVariants> {
+interface DropdownProps extends Omit<VariantProps<typeof dropdownVariants>, 'variant'> {
   label?: string;
   error?: string;
   options: DropdownOption[];
@@ -34,6 +36,7 @@ interface DropdownProps extends VariantProps<typeof dropdownVariants> {
   disabled?: boolean;
   className?: string;
   id?: string;
+  variant?: DropdownVariant;
 }
 
 export const Dropdown = ({
