@@ -1,1 +1,1 @@
-export { TaskCard, type TaskCardProps, type SubtaskData } from './TaskCard';
+export { TaskCard, type TaskCardProps, type SubtaskData, type TaskStatus } from './TaskCard';

@@ -1,8 +1,8 @@
-import { InputHTMLAttributes, useState } from "react";
-import { cn } from "@/utils/cn";
+import { InputHTMLAttributes, useState } from 'react';
+import { cn } from '@/utils/cn';
 
 export interface SwitchProps
-  extends Omit<InputHTMLAttributes<HTMLInputElement>, "size" | "onChange"> {
+  extends Omit<InputHTMLAttributes<HTMLInputElement>, 'size' | 'onChange'> {
   label?: string;
   checked?: boolean;
   onChange?: (checked: boolean) => void;
@@ -17,25 +17,25 @@ export const Switch = ({
   ...props
 }: SwitchProps) => {
   const [internalChecked, setInternalChecked] = useState(false);
-
+  
   const isControlled = checked !== undefined;
   const currentChecked = isControlled ? checked : internalChecked;
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newChecked = e.target.checked;
-
+    
     if (!isControlled) {
       setInternalChecked(newChecked);
     }
-
+    
     onChange?.(newChecked);
   };
 
   return (
-    <label
+    <label 
       className={cn(
-        "relative inline-flex items-center cursor-pointer h-6",
-        disabled && "opacity-50 cursor-not-allowed",
+        'relative inline-flex items-center cursor-pointer h-6',
+        disabled && 'opacity-50 cursor-not-allowed',
         className
       )}
     >
@@ -47,22 +47,22 @@ export const Switch = ({
         onChange={handleChange}
         {...props}
       />
-
+      
       {/* Track */}
-      <div
+      <div 
         className={cn(
-          "w-10 h-5 rounded-full transition-colors peer-focus:ring peer-focus:ring-main-purple/25 bg-main-purple"
+          'w-11 h-6 rounded-full peer-focus:ring peer-focus:ring-main-purple/25 transition-colors bg-main-purple',
         )}
       >
         {/* Thumb */}
-        <div
+        <div 
           className={cn(
-            "absolute top-1/2 bg-white rounded-full transition-all duration-300 ease-in-out transform -translate-y-1/2 h-[14px] w-[14px]",
-            currentChecked ? "translate-x-[23px]" : "translate-x-[3px]"
+            'absolute bg-white rounded-full transform transition-all duration-300 ease-in-out h-5 w-5 top-0.5',
+            currentChecked ? 'translate-x-5' : 'translate-x-0.5'
           )}
         />
       </div>
-
+      
       {label && (
         <span className="ml-3 text-sm font-medium text-text-primary">
           {label}
