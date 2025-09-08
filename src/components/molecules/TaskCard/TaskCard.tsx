@@ -1,7 +1,8 @@
+import { useDraggable } from "@dnd-kit/core";
+import { CSS } from "@dnd-kit/utilities";
 import { Typography } from "@/components/atoms";
 import { cn } from "@/utils/cn";
 
-// Definición de tipos
 export interface SubtaskData {
   id: string;
   title: string;
@@ -11,6 +12,7 @@ export interface SubtaskData {
 export type TaskStatus = "todo" | "doing" | "done";
 
 export interface TaskCardProps {
+  id: string;
   title: string;
   description?: string;
   subtasks: SubtaskData[];
@@ -18,51 +20,92 @@ export interface TaskCardProps {
   className?: string;
   onClick?: () => void;
 }
-
 export const TaskCard = ({
+  id,
   title,
   description,
   subtasks,
   className,
   onClick,
 }: TaskCardProps) => {
+  console.log("TaskCard render:", { id, title });
+  const { attributes, listeners, setNodeRef, transform, isDragging } =
+    useDraggable({
+      id: id,
+    });
+
+  console.log("DnD state:", { id, isDragging, hasListeners: !!listeners });
+
   const completedSubtasks = subtasks.filter(
     (subtask) => subtask.isCompleted
   ).length;
   const totalSubtasks = subtasks.length;
 
   const handleClick = () => {
-    onClick?.();
+    if (!isDragging) {
+      onClick?.();
+    }
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
-      onClick?.();
+      if (!isDragging) {
+        onClick?.();
+      }
     }
+  };
+
+  const style = {
+    transform: CSS.Translate.toString(transform),
   };
 
   return (
     <div
+      ref={setNodeRef}
+      style={style}
       className={cn(
-        // Base styles
-        "py-6 px-4 w-full rounded-lg bg-surface shadow-sm transition-shadow group cursor-pointer",
-        // Interactive styles (only if clickable)
-        onClick && [
-          "cursor-pointer hover:shadow-md",
-          "focus:outline-none focus:ring-2 focus:ring-main-purple focus:ring-offset-2",
-        ],
+        "py-6 px-4 w-full rounded-lg bg-surface shadow-sm transition-all group",
+
+        id && "cursor-grab active:cursor-grabbing select-none",
+        id &&
+          !isDragging &&
+          "hover:shadow-lg hover:bg-surface-hover/50 transition-all duration-200",
+
+        onClick &&
+          !isDragging && [
+            "cursor-pointer",
+            "focus:outline-none focus:ring-2 focus:ring-main-purple focus:ring-offset-2",
+          ],
+
+        isDragging && "opacity-30",
         className
       )}
       onClick={onClick ? handleClick : undefined}
       onKeyDown={onClick ? handleKeyDown : undefined}
-      role={onClick ? "button" : undefined}
-      tabIndex={onClick ? 0 : undefined}
-      aria-label={onClick ? `Open task: ${title}` : undefined}
+      {...listeners}
+      {...attributes}
+      {...(onClick && !id
+        ? {
+            role: "button",
+            tabIndex: 0,
+            "aria-label": `Open task: ${title}`,
+          }
+        : {})}
+      {...(id
+        ? {
+            "aria-label": onClick
+              ? `Draggable task: ${title}. Press space to open or drag to move.`
+              : `Draggable task: ${title}`,
+          }
+        : {})}
     >
       <Typography
         variant="heading-m"
-        className="mb-2 transition-colors group-hover:text-main-purple"
+        className={cn(
+          "mb-2 transition-colors",
+          !isDragging && "group-hover:text-main-purple"
+        )}
       >
         {title}
       </Typography>
@@ -77,6 +120,17 @@ export const TaskCard = ({
         <Typography variant="body-m" color="secondary">
           {completedSubtasks} of {totalSubtasks} subtasks
         </Typography>
+      )}
+
+      {/* Drag handle visual (solo visible con ID y hover) */}
+      {id && (
+        <div className="absolute top-3 right-3 opacity-0 transition-opacity group-hover:opacity-100">
+          <div className="flex flex-col gap-0.5">
+            <div className="w-1 h-1 bg-gray-400 rounded-full"></div>
+            <div className="w-1 h-1 bg-gray-400 rounded-full"></div>
+            <div className="w-1 h-1 bg-gray-400 rounded-full"></div>
+          </div>
+        </div>
       )}
     </div>
   );

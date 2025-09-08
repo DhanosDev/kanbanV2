@@ -1,6 +1,17 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { TaskCard } from "./TaskCard";
-import type { SubtaskData } from "./TaskCard";
+import { fn } from "storybook/test";
+import { TaskCard, type SubtaskData } from "./TaskCard";
+import { DragDropProvider } from "@/context/";
+
+// Mock data para subtasks
+const mockSubtasks: SubtaskData[] = [
+  { id: "sub-1", title: "Create welcome screen", isCompleted: true },
+  { id: "sub-2", title: "Build step indicators", isCompleted: true },
+  { id: "sub-3", title: "Add form validation", isCompleted: false },
+  { id: "sub-4", title: "Implement navigation", isCompleted: false },
+  { id: "sub-5", title: "Add animations", isCompleted: false },
+  { id: "sub-6", title: "Testing and polish", isCompleted: false },
+];
 
 const meta: Meta<typeof TaskCard> = {
   title: "Design System/Molecules/TaskCard",
@@ -13,32 +24,41 @@ const meta: Meta<typeof TaskCard> = {
 # TaskCard
 
 ## What it does
-Displays a task card with title, optional description, and subtask progress indicator. Core component for Kanban boards and task lists.
+Tarjeta de tarea individual con capacidades completas de drag & drop, interacción y visualización de progreso.
 
 ## When to use
-- In Kanban boards to represent individual tasks
-- Task lists where progress visibility is important
-- Any interface requiring task representation with subtask tracking
-- When you need clickable task items for editing or viewing details
+- Para mostrar tareas individuales en un kanban board
+- Como elemento draggable en sistemas de gestión
+- Para mostrar progreso de subtasks
+- Cualquier contexto donde necesites cards de tarea interactivas
 
 ## Key Features
-- ✅ Title and optional description display
-- ✅ Subtask completion progress indicator
-- ✅ Interactive states with proper accessibility
-- ✅ Consistent design system integration
-- ✅ Keyboard navigation support
+- ✅ **Drag & Drop** completo con @dnd-kit
+- ✅ **Estados visuales** (hover, dragging, focus)
+- ✅ **Progreso de subtasks** automático
+- ✅ **Click handler** opcional
+- ✅ **Accessibility** completo con ARIA labels
+- ✅ **Drag handle visual** en hover
+- ✅ **Keyboard navigation** (Enter/Space)
 
 ## Usage
 \`\`\`tsx
+// Como elemento draggable
 <TaskCard 
-  title="Design card component" 
-  description="Create the design for task card component"
-  subtasks={[
-    { id: '1', title: 'Wireframe', isCompleted: true },
-    { id: '2', title: 'UI Design', isCompleted: false },
-  ]}
-  status="doing"
+  id="task-1"
+  title="Build onboarding flow"
+  description="Create user onboarding..."
+  subtasks={subtasksArray}
+  status="todo"
   onClick={() => openTaskModal()}
+/>
+
+// Como display simple (sin drag)
+<TaskCard 
+  id=""  // Sin ID = no draggable
+  title="Task title"
+  subtasks={[]}
+  status="todo"
 />
 \`\`\`
         `,
@@ -47,25 +67,49 @@ Displays a task card with title, optional description, and subtask progress indi
   },
   tags: ["autodocs"],
   argTypes: {
-    status: {
-      control: { type: "select" },
-      options: ["todo", "doing", "done"],
-      description: "Task status for visual categorization",
+    id: {
+      control: "text",
+      description:
+        "ID único para drag & drop. Si está vacío, la card no será draggable.",
     },
-    onClick: { table: { disable: true } },
-    className: { table: { disable: true } },
+    title: {
+      control: "text",
+      description: "Título principal de la tarea",
+    },
+    description: {
+      control: "text",
+      description: "Descripción opcional de la tarea",
+    },
+    subtasks: {
+      control: false,
+      description: "Array de subtasks para mostrar progreso",
+    },
+    status: {
+      control: "select",
+      options: ["todo", "doing", "done"],
+      description: "Estado actual de la tarea",
+    },
+    onClick: {
+      action: "clicked",
+      description: "Callback ejecutado al hacer click (si no está dragging)",
+    },
+    className: {
+      table: { disable: true },
+    },
   },
+  decorators: [
+    (Story) => (
+      <div className="w-[280px]">
+        <DragDropProvider>
+          <Story />
+        </DragDropProvider>
+      </div>
+    ),
+  ],
 };
 
 export default meta;
 type Story = StoryObj<typeof meta>;
-
-const sampleSubtasks: SubtaskData[] = [
-  { id: "1", title: "Research existing solutions", isCompleted: true },
-  { id: "2", title: "Create wireframes", isCompleted: true },
-  { id: "3", title: "Implement component", isCompleted: false },
-  { id: "4", title: "Write unit tests", isCompleted: false },
-];
 
 // ============================================================================
 // 🎯 CORE STORIES (Obligatorias)
@@ -73,17 +117,19 @@ const sampleSubtasks: SubtaskData[] = [
 
 export const Default: Story = {
   args: {
-    title: "Design system audit",
+    id: "task-default",
+    title: "Build UI for onboarding flow",
     description:
-      "Review and document all existing components for consistency and gaps",
-    subtasks: sampleSubtasks,
+      "Create the user interface components for the new user onboarding experience",
+    subtasks: mockSubtasks.slice(0, 4), // 2 of 4 completed
     status: "todo",
+    onClick: fn(),
   },
   parameters: {
     docs: {
       description: {
         story:
-          "Default task card showing title, description, and subtask progress. Most common use case for Kanban boards.",
+          "TaskCard estándar con drag & drop habilitado, descripción y progreso de subtasks.",
       },
     },
   },
@@ -91,66 +137,124 @@ export const Default: Story = {
 
 export const AllVariants: Story = {
   render: () => (
-    <div className="space-y-6 max-w-xs">
-      <div className="space-y-3">
-        <h3 className="text-sm font-bold tracking-wide text-gray-600 uppercase">
-          Task States
+    <div className="space-y-8 w-full max-w-4xl">
+      {/* Estados de dragging */}
+      <div className="space-y-4">
+        <h3 className="text-sm font-medium text-gray-600">
+          Estados de interacción
         </h3>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          <div className="space-y-2">
+            <h4 className="text-xs text-gray-500">
+              Draggable (hover para ver handle)
+            </h4>
+            <TaskCard
+              id="task-draggable"
+              title="Draggable Task"
+              description="Pasa el mouse por encima para ver el drag handle"
+              subtasks={mockSubtasks.slice(0, 3)}
+              status="todo"
+              onClick={fn()}
+            />
+          </div>
 
-        <TaskCard
-          title="Plan sprint goals"
-          description="Define objectives and scope for the upcoming sprint"
-          subtasks={[
-            { id: "1", title: "Review backlog", isCompleted: false },
-            { id: "2", title: "Set priorities", isCompleted: false },
-          ]}
-          status="todo"
-        />
+          <div className="space-y-2">
+            <h4 className="text-xs text-gray-500">
+              Solo clickeable (sin drag)
+            </h4>
+            <TaskCard
+              id="" // Sin ID = no draggable
+              title="Clickable Only"
+              description="Solo se puede hacer click, no arrastrar"
+              subtasks={mockSubtasks.slice(0, 2)}
+              status="todo"
+              onClick={fn()}
+            />
+          </div>
 
-        <TaskCard
-          title="Implement user authentication"
-          description="Add login and registration functionality with proper validation"
-          subtasks={[
-            { id: "1", title: "Design login form", isCompleted: true },
-            { id: "2", title: "Backend integration", isCompleted: false },
-          ]}
-          status="doing"
-        />
-
-        <TaskCard
-          title="Set up development environment"
-          description="Configure all necessary tools and dependencies for the project"
-          subtasks={[
-            { id: "1", title: "Install Node.js", isCompleted: true },
-            { id: "2", title: "Configure ESLint", isCompleted: true },
-          ]}
-          status="done"
-        />
+          <div className="space-y-2">
+            <h4 className="text-xs text-gray-500">Solo display</h4>
+            <TaskCard
+              id=""
+              title="Display Only"
+              description="Sin interacciones"
+              subtasks={mockSubtasks.slice(0, 2)}
+              status="todo"
+              // Sin onClick
+            />
+          </div>
+        </div>
       </div>
 
-      <div className="space-y-3">
-        <h3 className="text-sm font-bold tracking-wide text-gray-600 uppercase">
-          Content Variations
+      {/* Estados de contenido */}
+      <div className="space-y-4">
+        <h3 className="text-sm font-medium text-gray-600">
+          Variaciones de contenido
         </h3>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div className="space-y-2">
+            <h4 className="text-xs text-gray-500">Sin descripción</h4>
+            <TaskCard
+              id="task-no-desc"
+              title="Task without description"
+              subtasks={mockSubtasks.slice(0, 3)}
+              status="doing"
+            />
+          </div>
 
-        <TaskCard
-          title="Quick bug fix"
-          subtasks={[{ id: "1", title: "Reproduce issue", isCompleted: true }]}
-          status="doing"
-        />
+          <div className="space-y-2">
+            <h4 className="text-xs text-gray-500">Sin subtasks</h4>
+            <TaskCard
+              id="task-no-subs"
+              title="Simple task without subtasks"
+              description="This task has no subtasks to track"
+              subtasks={[]}
+              status="done"
+            />
+          </div>
+        </div>
+      </div>
 
-        <TaskCard
-          title="Complex feature with very long title that might wrap to multiple lines"
-          description="This is an example of how the card handles longer content and text wrapping scenarios"
-          subtasks={[
-            { id: "1", title: "Research phase", isCompleted: true },
-            { id: "2", title: "Design phase", isCompleted: true },
-            { id: "3", title: "Development phase", isCompleted: false },
-            { id: "4", title: "Testing phase", isCompleted: false },
-            { id: "5", title: "Deployment phase", isCompleted: false },
-          ]}
-          status="todo"
-        />
+      {/* Estados de progreso */}
+      <div className="space-y-4">
+        <h3 className="text-sm font-medium text-gray-600">
+          Progreso de subtasks
+        </h3>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          <div className="space-y-2">
+            <h4 className="text-xs text-gray-500">Sin completar (0/4)</h4>
+            <TaskCard
+              id="task-none"
+              title="Not started yet"
+              subtasks={mockSubtasks
+                .slice(0, 4)
+                .map((sub) => ({ ...sub, isCompleted: false }))}
+              status="todo"
+            />
+          </div>
+
+          <div className="space-y-2">
+            <h4 className="text-xs text-gray-500">Parcialmente (2/4)</h4>
+            <TaskCard
+              id="task-partial"
+              title="In progress task"
+              subtasks={mockSubtasks.slice(0, 4)}
+              status="doing"
+            />
+          </div>
+
+          <div className="space-y-2">
+            <h4 className="text-xs text-gray-500">Completado (3/3)</h4>
+            <TaskCard
+              id="task-complete"
+              title="Completed task"
+              subtasks={mockSubtasks
+                .slice(0, 3)
+                .map((sub) => ({ ...sub, isCompleted: true }))}
+              status="done"
+            />
+          </div>
+        </div>
       </div>
     </div>
   ),
@@ -158,7 +262,7 @@ export const AllVariants: Story = {
     docs: {
       description: {
         story:
-          "Complete overview of TaskCard variants showing different states, content lengths, and subtask scenarios.",
+          "Todas las variaciones organizadas por interacción, contenido y progreso.",
       },
     },
   },
@@ -166,19 +270,19 @@ export const AllVariants: Story = {
 
 export const Playground: Story = {
   args: {
-    title: "Experiment with task cards",
-    description: "Try different configurations using the controls below",
-    subtasks: [
-      { id: "1", title: "First subtask", isCompleted: true },
-      { id: "2", title: "Second subtask", isCompleted: false },
-    ],
+    id: "task-playground",
+    title: "Experiment with this task",
+    description:
+      "Use the controls below to experiment with different properties",
+    subtasks: mockSubtasks.slice(0, 3),
     status: "doing",
+    onClick: fn(),
   },
   parameters: {
     docs: {
       description: {
         story:
-          "🎮 Experiment with different props and configurations using the controls below.",
+          "🎮 Experimenta con diferentes propiedades usando los controles de abajo.",
       },
     },
   },
@@ -188,81 +292,189 @@ export const Playground: Story = {
 // 💼 CASOS DE USO REALES
 // ============================================================================
 
-export const KanbanBoardContext: Story = {
+export const KanbanContext: Story = {
   render: () => (
-    <div className="flex overflow-x-auto gap-6 p-4 bg-gray-50 rounded-lg">
-      <div className="flex-shrink-0 w-80">
-        <div className="flex justify-between items-center mb-4">
-          <h3 className="text-sm font-bold tracking-wide text-gray-600 uppercase">
-            Todo
-          </h3>
-          <span className="px-2 py-1 text-xs text-gray-700 bg-gray-200 rounded-full">
-            2
-          </span>
-        </div>
-        <div className="space-y-3">
-          <TaskCard
-            title="Research competitor analysis"
-            description="Analyze top 5 competitors' features and user experience patterns"
-            subtasks={[
-              { id: "1", title: "Identify competitors", isCompleted: false },
-              { id: "2", title: "Feature comparison", isCompleted: false },
-              { id: "3", title: "UX analysis", isCompleted: false },
-            ]}
-            status="todo"
-          />
-          <TaskCard
-            title="Define project requirements"
-            subtasks={[
-              { id: "1", title: "Stakeholder interviews", isCompleted: false },
-              { id: "2", title: "Technical specs", isCompleted: false },
-            ]}
-            status="todo"
-          />
-        </div>
-      </div>
+    <div className="space-y-4">
+      <h3 className="text-sm font-medium text-gray-600">
+        En contexto de Kanban Board
+      </h3>
+      <div className="flex overflow-x-auto gap-6 pb-4">
+        {/* Simulando columnas de kanban */}
+        <div className="flex-shrink-0 w-[280px] space-y-3">
+          <div className="flex gap-2 items-center mb-4">
+            <div className="w-3 h-3 bg-blue-500 rounded-full"></div>
+            <span className="text-sm font-medium text-gray-600">TODO (2)</span>
+          </div>
 
-      <div className="flex-shrink-0 w-80">
-        <div className="flex justify-between items-center mb-4">
-          <h3 className="text-sm font-bold tracking-wide text-purple-600 uppercase">
-            In Progress
-          </h3>
-          <span className="px-2 py-1 text-xs text-purple-700 bg-purple-100 rounded-full">
-            1
-          </span>
-        </div>
-        <div className="space-y-3">
           <TaskCard
-            title="Build design system components"
-            description="Create reusable components following design system guidelines"
+            id="kanban-task-1"
+            title="Design new landing page"
+            description="Create wireframes and mockups for the new landing page"
             subtasks={[
-              { id: "1", title: "Button component", isCompleted: true },
-              { id: "2", title: "Input component", isCompleted: true },
-              { id: "3", title: "Modal component", isCompleted: false },
+              { id: "k1", title: "Research competitors", isCompleted: true },
+              { id: "k2", title: "Create wireframes", isCompleted: false },
+              { id: "k3", title: "Design mockups", isCompleted: false },
+            ]}
+            status="todo"
+            onClick={fn()}
+          />
+
+          <TaskCard
+            id="kanban-task-2"
+            title="Set up analytics"
+            description="Implement Google Analytics and tracking"
+            subtasks={[
+              { id: "k4", title: "Create GA account", isCompleted: true },
+              { id: "k5", title: "Install tracking code", isCompleted: false },
+            ]}
+            status="todo"
+            onClick={fn()}
+          />
+        </div>
+
+        <div className="flex-shrink-0 w-[280px] space-y-3">
+          <div className="flex gap-2 items-center mb-4">
+            <div className="w-3 h-3 bg-purple-500 rounded-full"></div>
+            <span className="text-sm font-medium text-gray-600">DOING (1)</span>
+          </div>
+
+          <TaskCard
+            id="kanban-task-3"
+            title="Build authentication system"
+            description="Implement login, register, and password reset"
+            subtasks={[
+              { id: "k6", title: "Backend API", isCompleted: true },
+              { id: "k7", title: "Frontend forms", isCompleted: true },
+              { id: "k8", title: "Email templates", isCompleted: false },
+              { id: "k9", title: "Testing", isCompleted: false },
             ]}
             status="doing"
+            onClick={fn()}
+          />
+        </div>
+
+        <div className="flex-shrink-0 w-[280px] space-y-3">
+          <div className="flex gap-2 items-center mb-4">
+            <div className="w-3 h-3 bg-green-500 rounded-full"></div>
+            <span className="text-sm font-medium text-gray-600">DONE (1)</span>
+          </div>
+
+          <TaskCard
+            id="kanban-task-4"
+            title="Project setup"
+            description="Initialize repository and development environment"
+            subtasks={[
+              { id: "k10", title: "Create repository", isCompleted: true },
+              { id: "k11", title: "Set up CI/CD", isCompleted: true },
+              { id: "k12", title: "Configure linting", isCompleted: true },
+            ]}
+            status="done"
+            onClick={fn()}
           />
         </div>
       </div>
+    </div>
+  ),
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "TaskCards en el contexto real de un Kanban board con diferentes estados y progress.",
+      },
+    },
+  },
+};
 
-      <div className="flex-shrink-0 w-80">
-        <div className="flex justify-between items-center mb-4">
-          <h3 className="text-sm font-bold tracking-wide text-green-600 uppercase">
-            Done
-          </h3>
-          <span className="px-2 py-1 text-xs text-green-700 bg-green-100 rounded-full">
-            1
-          </span>
-        </div>
-        <div className="space-y-3">
+export const VariousLengths: Story = {
+  render: () => (
+    <div className="space-y-6 w-full max-w-md">
+      <h3 className="text-sm font-medium text-gray-600">
+        Diferentes longitudes de contenido
+      </h3>
+
+      <TaskCard
+        id="short-task"
+        title="Short"
+        subtasks={[]}
+        status="todo"
+        onClick={fn()}
+      />
+
+      <TaskCard
+        id="medium-task"
+        title="Medium length task title"
+        description="This task has a medium length description that provides some context"
+        subtasks={mockSubtasks.slice(0, 2)}
+        status="doing"
+        onClick={fn()}
+      />
+
+      <TaskCard
+        id="long-task"
+        title="Very long task title that might wrap to multiple lines and test the layout"
+        description="This is a very long description that explains the task in great detail, providing comprehensive information about what needs to be done, why it's important, and what the expected outcome should be."
+        subtasks={mockSubtasks}
+        status="todo"
+        onClick={fn()}
+      />
+    </div>
+  ),
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "TaskCards con diferentes longitudes de contenido para probar el layout responsive.",
+      },
+    },
+  },
+};
+
+export const AccessibilityShowcase: Story = {
+  render: () => (
+    <div className="space-y-6 w-full max-w-md">
+      <div className="space-y-2">
+        <h3 className="text-sm font-medium text-gray-600">
+          Características de accesibilidad
+        </h3>
+        <p className="text-xs text-gray-500">
+          Usa Tab para navegar, Enter/Space para activar, y drag para mover
+        </p>
+      </div>
+
+      <div className="space-y-4">
+        <div>
+          <h4 className="mb-2 text-xs text-gray-500">Draggable + Clickeable</h4>
           <TaskCard
-            title="Set up project infrastructure"
-            description="Initialize repository and configure development tools"
-            subtasks={[
-              { id: "1", title: "Create Git repository", isCompleted: true },
-              { id: "2", title: "Configure CI/CD pipeline", isCompleted: true },
-              { id: "3", title: "Set up Storybook", isCompleted: true },
-            ]}
+            id="a11y-full"
+            title="Fully interactive task"
+            description="Supports both drag & drop and click interactions"
+            subtasks={mockSubtasks.slice(0, 2)}
+            status="todo"
+            onClick={() =>
+              alert("Task clicked! En la app real esto abriría un modal.")
+            }
+          />
+        </div>
+
+        <div>
+          <h4 className="mb-2 text-xs text-gray-500">Solo clickeable</h4>
+          <TaskCard
+            id=""
+            title="Click-only task"
+            description="No draggable, solo clickeable con keyboard support"
+            subtasks={mockSubtasks.slice(0, 1)}
+            status="doing"
+            onClick={() => alert("Click-only task activated!")}
+          />
+        </div>
+
+        <div>
+          <h4 className="mb-2 text-xs text-gray-500">Solo display</h4>
+          <TaskCard
+            id=""
+            title="Display-only task"
+            description="No interactive, solo para mostrar información"
+            subtasks={[]}
             status="done"
           />
         </div>
@@ -273,63 +485,7 @@ export const KanbanBoardContext: Story = {
     docs: {
       description: {
         story:
-          "Real Kanban board example showing TaskCards in their natural habitat with proper column organization and visual hierarchy.",
-      },
-    },
-  },
-};
-
-export const TaskListContext: Story = {
-  render: () => (
-    <div className="p-6 max-w-md bg-white rounded-lg border shadow-sm">
-      <div className="mb-6">
-        <h2 className="mb-2 text-xl font-bold text-gray-900">
-          Platform Launch Project
-        </h2>
-        <p className="text-sm text-gray-600">
-          Track progress on all launch-related tasks
-        </p>
-      </div>
-
-      <div className="space-y-3">
-        <TaskCard
-          title="Marketing campaign setup"
-          description="Prepare all marketing materials and campaign assets"
-          subtasks={[
-            { id: "1", title: "Design landing page", isCompleted: true },
-            { id: "2", title: "Write copy", isCompleted: true },
-            { id: "3", title: "Set up analytics", isCompleted: false },
-          ]}
-          status="doing"
-        />
-
-        <TaskCard
-          title="Technical infrastructure"
-          description="Ensure platform can handle launch traffic"
-          subtasks={[
-            { id: "1", title: "Load testing", isCompleted: false },
-            { id: "2", title: "Monitoring setup", isCompleted: false },
-            { id: "3", title: "Backup procedures", isCompleted: false },
-          ]}
-          status="todo"
-        />
-
-        <TaskCard
-          title="Legal compliance review"
-          subtasks={[
-            { id: "1", title: "Privacy policy", isCompleted: true },
-            { id: "2", title: "Terms of service", isCompleted: true },
-          ]}
-          status="done"
-        />
-      </div>
-    </div>
-  ),
-  parameters: {
-    docs: {
-      description: {
-        story:
-          "TaskCards in a project overview context, showing how they work in a structured task list with project hierarchy.",
+          "Demostración de las características de accesibilidad y diferentes niveles de interacción.",
       },
     },
   },

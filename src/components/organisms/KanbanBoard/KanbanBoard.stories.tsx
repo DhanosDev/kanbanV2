@@ -2,64 +2,72 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
 import { KanbanBoard } from "./KanbanBoard";
 import { TaskStatus } from "@/molecules/TaskCard";
+import { useState } from "react";
 
-// Mock data para las columnas
+// Mock data CORREGIDO para las columnas
 const mockColumns = [
   {
+    id: "column-todo",
     title: "TODO",
     color: "#49C4E5",
     tasks: [
       {
+        id: "task-1", // ✅ CORREGIDO: ID único
         title: "Build UI for onboarding flow",
         description:
           "Create the user interface components for the new user onboarding experience",
         subtasks: [
-          { id: "1", title: "Create welcome screen", isCompleted: true },
-          { id: "2", title: "Build step indicators", isCompleted: true },
-          { id: "3", title: "Add form validation", isCompleted: false },
-          { id: "4", title: "Implement navigation", isCompleted: false },
+          { id: "sub-1", title: "Create welcome screen", isCompleted: true },
+          { id: "sub-2", title: "Build step indicators", isCompleted: true },
+          { id: "sub-3", title: "Add form validation", isCompleted: false },
+          { id: "sub-4", title: "Implement navigation", isCompleted: false },
         ],
         status: "todo" as TaskStatus,
       },
       {
+        id: "task-2", // ✅ CORREGIDO: ID único
         title: "Design settings and search pages",
         description:
           "Design the user settings interface and search functionality",
         subtasks: [
-          { id: "5", title: "Settings wireframes", isCompleted: true },
-          { id: "6", title: "Search UI mockups", isCompleted: false },
+          { id: "sub-5", title: "Settings wireframes", isCompleted: true },
+          { id: "sub-6", title: "Search UI mockups", isCompleted: false },
         ],
         status: "todo" as TaskStatus,
       },
     ],
   },
   {
+    id: "column-doing",
     title: "DOING",
     color: "#8471F2",
     tasks: [
       {
+        id: "task-3", // ✅ CORREGIDO: Agregado ID único
         title: "Add account management endpoints",
         description: "Backend API development for user account management",
         subtasks: [
-          { id: "7", title: "User authentication", isCompleted: true },
-          { id: "8", title: "Profile management", isCompleted: true },
-          { id: "9", title: "Password reset flow", isCompleted: false },
+          { id: "sub-7", title: "User authentication", isCompleted: true },
+          { id: "sub-8", title: "Profile management", isCompleted: true },
+          { id: "sub-9", title: "Password reset flow", isCompleted: false },
         ],
         status: "doing" as TaskStatus,
       },
     ],
   },
   {
+    id: "column-done",
     title: "DONE",
     color: "#67E2AE",
     tasks: [
       {
+        id: "task-4", // ✅ CORREGIDO: Agregado ID único
         title: "Project setup",
         description: "Initialize repository and set up development environment",
         subtasks: [
-          { id: "10", title: "Create repository", isCompleted: true },
-          { id: "11", title: "Set up CI/CD", isCompleted: true },
-          { id: "12", title: "Configure linting", isCompleted: true },
+          { id: "sub-10", title: "Create repository", isCompleted: true },
+          { id: "sub-11", title: "Set up CI/CD", isCompleted: true },
+          { id: "sub-12", title: "Configure linting", isCompleted: true },
         ],
         status: "done" as TaskStatus,
       },
@@ -78,29 +86,41 @@ const meta: Meta<typeof KanbanBoard> = {
 # KanbanBoard
 
 ## What it does
-Componente principal que organiza múltiples columnas KanbanColumn en un layout horizontal con scroll, permitiendo visualizar y gestionar un tablero Kanban completo.
+Tablero Kanban completo con drag & drop que gestiona múltiples columnas y tasks con estado interno.
 
 ## When to use
 - Como contenedor principal de un tablero Kanban
-- Cuando necesites mostrar múltiples columnas de tareas
-- Para implementar workflows visuales con estados
+- Para implementar workflows visuales con drag & drop
 - En interfaces de gestión de proyectos y tareas
+- Cuando necesites funcionalidad completa de kanban board
 
 ## Key Features
+- ✅ **Drag & Drop** completo entre columnas con @dnd-kit
+- ✅ **Estado interno** sincronizado con props externas
+- ✅ **Callback onTaskMove** para sincronizar cambios externos
 - ✅ Layout horizontal con scroll para múltiples columnas
 - ✅ Funcionalidad para añadir nuevas columnas
-- ✅ Diseño responsive
-- ✅ Manejo de estados vacíos y con contenido
-- ✅ Integración perfecta con KanbanColumn
+- ✅ Overlay visual durante drag operations
+- ✅ Mapeo automático de status basado en column ID
 
 ## Usage
 \`\`\`tsx
 <KanbanBoard 
   columns={[
-    { title: "TODO", color: "#49C4E5", tasks: [...] },
-    { title: "DOING", color: "#8471F2", tasks: [...] },
-    { title: "DONE", color: "#67E2AE", tasks: [...] }
+    { 
+      id: "todo-col", 
+      title: "TODO", 
+      color: "#49C4E5", 
+      tasks: [...] 
+    },
+    { 
+      id: "doing-col", 
+      title: "DOING", 
+      color: "#8471F2", 
+      tasks: [...] 
+    }
   ]}
+  onTaskMove={(taskId, from, to) => console.log(\`Moved \${taskId}\`)}
   onAddColumn={() => handleAddColumn()}
 />
 \`\`\`
@@ -112,11 +132,17 @@ Componente principal que organiza múltiples columnas KanbanColumn en un layout 
   argTypes: {
     columns: {
       control: false,
-      description: "Array de columnas a mostrar en el tablero",
+      description:
+        "Array de columnas con sus tasks. El componente mantiene estado interno.",
+    },
+    onTaskMove: {
+      action: "taskMoved",
+      description:
+        "Callback ejecutado cuando una task se mueve entre columnas. Útil para sincronizar con estado externo o API.",
     },
     onAddColumn: {
       action: "addColumn",
-      description: "Función llamada al hacer clic en 'Add New Column'",
+      description: "Función llamada al hacer clic en '+ New Column'",
     },
     className: {
       table: { disable: true },
@@ -131,54 +157,96 @@ type Story = StoryObj<typeof meta>;
 // 🎯 CORE STORIES (Obligatorias)
 // ============================================================================
 
-/**
- * Historia básica que muestra un tablero Kanban con columnas y tareas.
- */
 export const Default: Story = {
   args: {
     columns: mockColumns,
+    onTaskMove: fn(),
     onAddColumn: fn(),
   },
   parameters: {
     docs: {
       description: {
         story:
-          "Tablero Kanban con tres columnas: TODO, DOING y DONE, cada una con sus respectivas tareas.",
+          "Tablero Kanban completo con drag & drop. Arrastra las tasks entre columnas para probar la funcionalidad.",
       },
     },
   },
 };
 
-/**
- * Historia que muestra un tablero Kanban sin la funcionalidad de añadir columnas.
- */
-export const WithoutAddColumn: Story = {
-  args: {
-    columns: mockColumns,
-    onAddColumn: undefined,
-  },
+export const AllVariants: Story = {
+  render: () => (
+    <div className="space-y-8">
+      <div className="space-y-4">
+        <h3 className="text-sm font-medium text-gray-600">
+          Estados típicos del tablero
+        </h3>
+
+        {/* Tablero con contenido */}
+        <div className="p-4 bg-gray-50 rounded-lg">
+          <h4 className="mb-2 text-xs text-gray-500">
+            Con contenido y add column
+          </h4>
+          <KanbanBoard
+            columns={mockColumns}
+            onTaskMove={fn()}
+            onAddColumn={fn()}
+          />
+        </div>
+
+        {/* Tablero sin add column */}
+        <div className="p-4 bg-gray-50 rounded-lg">
+          <h4 className="mb-2 text-xs text-gray-500">
+            Sin funcionalidad de añadir columna
+          </h4>
+          <KanbanBoard
+            columns={mockColumns}
+            onTaskMove={fn()}
+            // Sin onAddColumn
+          />
+        </div>
+
+        {/* Tablero vacío */}
+        <div className="p-4 bg-gray-50 rounded-lg">
+          <h4 className="mb-2 text-xs text-gray-500">Tablero vacío</h4>
+          <KanbanBoard columns={[]} onTaskMove={fn()} onAddColumn={fn()} />
+        </div>
+      </div>
+    </div>
+  ),
   parameters: {
     docs: {
       description: {
-        story: "Tablero Kanban sin la funcionalidad de añadir nuevas columnas.",
+        story:
+          "Todas las variaciones del tablero: con contenido, sin add column, y vacío.",
       },
     },
   },
 };
 
-/**
- * Historia que muestra un tablero Kanban vacío, solo con la opción de añadir columnas.
- */
-export const EmptyBoard: Story = {
+export const Playground: Story = {
   args: {
-    columns: [],
+    columns: [
+      {
+        id: "playground-todo",
+        title: "BACKLOG",
+        color: "#94A3B8",
+        tasks: [mockColumns[0].tasks[0]], // Solo una task para experimentar
+      },
+      {
+        id: "playground-doing",
+        title: "IN PROGRESS",
+        color: "#F59E0B",
+        tasks: [],
+      },
+    ],
+    onTaskMove: fn(),
     onAddColumn: fn(),
   },
   parameters: {
     docs: {
       description: {
         story:
-          "Tablero Kanban vacío, mostrando solo la opción de añadir nuevas columnas.",
+          "🎮 Experimenta con el drag & drop y funcionalidades usando los controles de abajo.",
       },
     },
   },
@@ -188,222 +256,198 @@ export const EmptyBoard: Story = {
 // 💼 CASOS DE USO REALES
 // ============================================================================
 
-/**
- * Historia que muestra un tablero Kanban con un flujo de trabajo personalizado.
- */
-export const CustomWorkflow: Story = {
-  render: () => (
-    <div className="p-6">
-      <h2 className="mb-6 text-xl font-bold">Development Pipeline</h2>
-      <KanbanBoard
-        columns={[
+export const DevelopmentWorkflow: Story = {
+  args: {
+    columns: [
+      {
+        id: "backlog",
+        title: "BACKLOG",
+        color: "#94A3B8",
+        tasks: [
           {
-            title: "BACKLOG",
-            color: "#E2E2E2",
-            tasks: [
+            id: "task-backlog-1",
+            title: "Research competitor products",
+            description: "Analyze similar products in the market",
+            subtasks: [
               {
-                title: "Research competitor products",
-                description: "Analyze similar products in the market",
-                subtasks: [
-                  {
-                    id: "1",
-                    title: "Identify key competitors",
-                    isCompleted: true,
-                  },
-                  { id: "2", title: "Feature comparison", isCompleted: false },
-                ],
-                status: "todo" as TaskStatus,
+                id: "sub-b1",
+                title: "Identify key competitors",
+                isCompleted: true,
               },
+              { id: "sub-b2", title: "Feature comparison", isCompleted: false },
             ],
+            status: "todo" as TaskStatus,
           },
+        ],
+      },
+      {
+        id: "ready-for-dev",
+        title: "READY FOR DEV",
+        color: "#3B82F6",
+        tasks: [
           {
-            title: "READY FOR DEV",
-            color: "#3B82F6",
-            tasks: [
-              {
-                title: "Create wireframe prototypes",
-                description: "Low-fidelity wireframes for new features",
-                subtasks: [
-                  { id: "3", title: "User flow mapping", isCompleted: true },
-                  { id: "4", title: "Wireframe creation", isCompleted: true },
-                ],
-                status: "todo" as TaskStatus,
-              },
+            id: "task-ready-1",
+            title: "Create wireframe prototypes",
+            description: "Low-fidelity wireframes for new features",
+            subtasks: [
+              { id: "sub-r1", title: "User flow mapping", isCompleted: true },
+              { id: "sub-r2", title: "Wireframe creation", isCompleted: true },
             ],
+            status: "todo" as TaskStatus,
           },
+        ],
+      },
+      {
+        id: "in-development",
+        title: "IN DEVELOPMENT",
+        color: "#F59E0B",
+        tasks: [
           {
-            title: "IN DEVELOPMENT",
-            color: "#F59E0B",
-            tasks: [
-              {
-                title: "Implement authentication",
-                description: "Create login and registration functionality",
-                subtasks: [
-                  { id: "5", title: "Backend API", isCompleted: true },
-                  { id: "6", title: "Frontend forms", isCompleted: false },
-                ],
-                status: "doing" as TaskStatus,
-              },
+            id: "task-dev-1",
+            title: "Implement authentication",
+            description: "Create login and registration functionality",
+            subtasks: [
+              { id: "sub-d1", title: "Backend API", isCompleted: true },
+              { id: "sub-d2", title: "Frontend forms", isCompleted: false },
             ],
+            status: "doing" as TaskStatus,
           },
-          {
-            title: "CODE REVIEW",
-            color: "#8B5CF6",
-            tasks: [],
-          },
-          {
-            title: "QA TESTING",
-            color: "#EF4444",
-            tasks: [],
-          },
-          {
-            title: "READY TO DEPLOY",
-            color: "#10B981",
-            tasks: [],
-          },
-        ]}
-        onAddColumn={fn()}
-      />
-    </div>
-  ),
+        ],
+      },
+      {
+        id: "code-review",
+        title: "CODE REVIEW",
+        color: "#8B5CF6",
+        tasks: [],
+      },
+      {
+        id: "qa-testing",
+        title: "QA TESTING",
+        color: "#EF4444",
+        tasks: [],
+      },
+      {
+        id: "ready-to-deploy",
+        title: "READY TO DEPLOY",
+        color: "#10B981",
+        tasks: [],
+      },
+    ],
+    onTaskMove: fn(),
+    onAddColumn: fn(),
+  },
   parameters: {
     docs: {
       description: {
         story:
-          "Ejemplo de un flujo de trabajo de desarrollo con múltiples columnas personalizadas.",
+          "Workflow de desarrollo real con múltiples estados desde backlog hasta deployment.",
       },
     },
   },
 };
 
-/**
- * Historia que muestra un tablero Kanban con diseño responsive.
- */
-export const ResponsiveDesign: Story = {
-  render: () => (
-    <div className="p-4">
-      <div className="mb-6">
-        <h2 className="text-xl font-bold">Responsive Kanban Board</h2>
-        <p className="text-sm text-gray-600">
-          Ajusta el tamaño de la ventana para ver el comportamiento responsive
-        </p>
-      </div>
-      <div className="p-4 bg-gray-100 rounded-lg">
-        <KanbanBoard
-          columns={[
-            {
-              title: "TODO",
-              color: "#49C4E5",
-              tasks: [
-                {
-                  title: "Research competitor products",
-                  subtasks: [
-                    {
-                      id: "1",
-                      title: "Identify key competitors",
-                      isCompleted: true,
-                    },
-                    {
-                      id: "2",
-                      title: "Feature comparison",
-                      isCompleted: false,
-                    },
-                  ],
-                  status: "todo" as TaskStatus,
-                },
-              ],
-            },
-            {
-              title: "DOING",
-              color: "#8471F2",
-              tasks: [
-                {
-                  title: "Create wireframe prototypes",
-                  subtasks: [
-                    { id: "3", title: "User flow mapping", isCompleted: true },
-                    {
-                      id: "4",
-                      title: "Wireframe creation",
-                      isCompleted: false,
-                    },
-                  ],
-                  status: "doing" as TaskStatus,
-                },
-              ],
-            },
-            {
-              title: "DONE",
-              color: "#67E2AE",
-              tasks: [
-                {
-                  title: "Project setup",
-                  subtasks: [
-                    { id: "5", title: "Create repository", isCompleted: true },
-                    { id: "6", title: "Configure CI/CD", isCompleted: true },
-                  ],
-                  status: "done" as TaskStatus,
-                },
-              ],
-            },
-          ]}
-          onAddColumn={fn()}
-          className="max-w-full"
-        />
-      </div>
-    </div>
-  ),
-  parameters: {
-    docs: {
-      description: {
-        story: "Demostración del comportamiento responsive del tablero Kanban.",
-      },
-    },
-  },
-};
-
-/**
- * Historia que muestra la funcionalidad de añadir una nueva columna.
- */
-export const AddColumnFunctionality: Story = {
+export const FullyInteractive: Story = {
   render: () => {
+    const [columns] = useState([
+      {
+        id: "todo",
+        title: "TODO",
+        color: "#49C4E5",
+        tasks: [
+          {
+            id: "interactive-task-1",
+            title: "Build UI for onboarding flow",
+            description:
+              "Create the user interface components for the new user onboarding experience",
+            subtasks: [
+              {
+                id: "int-sub-1",
+                title: "Create welcome screen",
+                isCompleted: true,
+              },
+              {
+                id: "int-sub-2",
+                title: "Build step indicators",
+                isCompleted: false,
+              },
+            ],
+            status: "todo" as TaskStatus,
+          },
+          {
+            id: "interactive-task-2",
+            title: "Design settings pages",
+            description: "Design the user settings interface",
+            subtasks: [
+              {
+                id: "int-sub-3",
+                title: "Settings wireframes",
+                isCompleted: true,
+              },
+            ],
+            status: "todo" as TaskStatus,
+          },
+        ],
+      },
+      {
+        id: "doing",
+        title: "DOING",
+        color: "#8471F2",
+        tasks: [
+          {
+            id: "interactive-task-3",
+            title: "Add account management",
+            description: "Backend API development for user account management",
+            subtasks: [
+              {
+                id: "int-sub-4",
+                title: "User authentication",
+                isCompleted: true,
+              },
+            ],
+            status: "doing" as TaskStatus,
+          },
+        ],
+      },
+      {
+        id: "done",
+        title: "DONE",
+        color: "#67E2AE",
+        tasks: [],
+      },
+    ]);
+
+    const handleTaskMove = (
+      taskId: string,
+      fromColumn: string,
+      toColumn: string
+    ) => {
+      console.log(
+        `📋 Task "${taskId}" moved from "${fromColumn}" to "${toColumn}"`
+      );
+
+      // Aquí podrías hacer llamadas a API, actualizar estado global, etc.
+      // El componente ya maneja el estado interno automáticamente
+    };
+
+    const handleAddColumn = () => {
+      alert(
+        "🆕 Add Column clicked! Aquí implementarías la lógica para añadir una nueva columna."
+      );
+    };
+
     return (
       <div className="p-6">
         <div className="mb-6">
-          <h2 className="text-xl font-bold">Add Column Functionality</h2>
+          <h2 className="text-xl font-bold">Interactive Kanban Board</h2>
           <p className="text-sm text-gray-600">
-            Haz hover sobre el tablero y haz clic en "+ Add New Column"
+            ✨ Arrastra las tasks entre columnas y observa el console para ver
+            los callbacks
           </p>
         </div>
         <KanbanBoard
-          columns={[
-            {
-              title: "TODO",
-              color: "#49C4E5",
-              tasks: [
-                {
-                  title: "Research competitor products",
-                  subtasks: [
-                    {
-                      id: "1",
-                      title: "Identify key competitors",
-                      isCompleted: true,
-                    },
-                    {
-                      id: "2",
-                      title: "Feature comparison",
-                      isCompleted: false,
-                    },
-                  ],
-                  status: "todo" as TaskStatus,
-                },
-              ],
-            },
-          ]}
-          onAddColumn={() =>
-            alert(
-              "Add Column clicked! Aquí implementarías la lógica para añadir una nueva columna."
-            )
-          }
+          columns={columns}
+          onTaskMove={handleTaskMove}
+          onAddColumn={handleAddColumn}
         />
       </div>
     );
@@ -412,7 +456,22 @@ export const AddColumnFunctionality: Story = {
     docs: {
       description: {
         story:
-          "Demostración de la funcionalidad para añadir una nueva columna al tablero.",
+          "Historia completamente interactiva que demuestra el drag & drop y callbacks. Abre la consola para ver los logs.",
+      },
+    },
+  },
+};
+
+export const EmptyBoard: Story = {
+  args: {
+    columns: [],
+    onAddColumn: fn(),
+  },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "Tablero vacío mostrando solo la opción de añadir nuevas columnas.",
       },
     },
   },
